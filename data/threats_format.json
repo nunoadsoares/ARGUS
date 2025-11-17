@@ -1,0 +1,85 @@
+[
+  {
+    "id": "POINT",
+    "label": "Ponto (Localização Exata)",
+    "description": "A ameaça está numa localização exata, sem incerteza posicional. O risco é calculado a partir de um único ponto.",
+    "params": []
+  },
+  {
+    "id": "CIRCLE_UNIFORM",
+    "label": "Círculo (Distribuição Uniforme)",
+    "description": "A ameaça está localizada com igual probabilidade em qualquer ponto dentro de um círculo.",
+    "params": [
+      {
+        "id": "radius",
+        "label": "Raio (m)",
+        "default": 100.0,
+        "min": 0.0,
+        "max": 1500.0,
+        "step": 10.0
+      }
+    ]
+  },
+  {
+    "id": "RECTANGLE_UNIFORM",
+    "label": "Retângulo (Distribuição Uniforme)",
+    "description": "A ameaça está localizada com igual probabilidade em qualquer ponto dentro de uma área retangular.",
+    "params": [
+      {
+        "id": "width",
+        "label": "Largura (m)",
+        "default": 200.0,
+        "min": 10.0,
+        "max": 2000.0,
+        "step": 10.0
+      },
+      {
+        "id": "height",
+        "label": "Altura (m)",
+        "default": 100.0,
+        "min": 10.0,
+        "max": 2000.0,
+        "step": 10.0
+      },
+      {
+        "id": "angle",
+        "label": "Ângulo de Rotação (°)",
+        "default": 0.0,
+        "min": 0.0,
+        "max": 360.0,
+        "step": 5.0
+      }
+    ]
+  },
+  {
+    "id": "ELLIPSE_UNIFORM",
+    "label": "Elipse (Distribuição Uniforme)",
+    "description": "A ameaça está localizada com igual probabilidade em qualquer ponto dentro de uma área elíptica.",
+    "params": [
+      {
+        "id": "semi_axis_a",
+        "label": "Semieixo Maior (m)",
+        "default": 250.0,
+        "min": 10.0,
+        "max": 2000.0,
+        "step": 10.0
+      },
+      {
+        "id": "semi_axis_b",
+        "label": "Semieixo Menor (m)",
+        "default": 100.0,
+        "min": 10.0,
+        "max": 2000.0,
+        "step": 10.0
+      },
+      {
+        "id": "angle",
+        "label": "Ângulo de Rotação (°)",
+        "default": 0.0,
+        "min": 0.0,
+        "max": 360.0,
+        "step": 5.0
+      }
+    ]
+  }
+]

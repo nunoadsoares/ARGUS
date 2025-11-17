@@ -1,0 +1,73 @@
+Tabela de velocidades máximas (em função do tipo de terreno e da inclinação em graus):
+
+Tipo de terreno A ("Infraestruturas/Pavimentos")
+
+	Inclinação 0.0°–5.7° → Velocidade máxima: 5.0 m/s
+
+	Inclinação 5.7°–11.3° → Velocidade máxima: 4.2 m/s
+
+	Inclinação 11.3°–16.7° → Velocidade máxima: 2.8 m/s
+
+	Inclinação 16.7°–21.8° → Velocidade máxima: 1.2 m/s
+
+	Inclinação >21.8° → Velocidade máxima: 0.5 m/s
+
+Tipo de terreno B ("Urbano/Industrial")
+
+	Inclinação 0.0°–5.7° → Velocidade máxima: 4.5 m/s
+
+	Inclinação 5.7°–11.3° → Velocidade máxima: 3.8 m/s
+
+	Inclinação 11.3°–16.7° → Velocidade máxima: 2.4 m/s
+
+	Inclinação 16.7°–21.8° → Velocidade máxima: 1.0 m/s
+
+	Inclinação >21.8° → Velocidade máxima: 0.4 m/s
+
+Tipo de terreno C ("Agricultura")
+
+	Inclinação 0.0°–5.7° → Velocidade máxima: 4.0 m/s
+
+	Inclinação 5.7°–11.3° → Velocidade máxima: 3.2 m/s
+
+	Inclinação 11.3°–16.7° → Velocidade máxima: 2.0 m/s
+
+	Inclinação 16.7°–21.8° → Velocidade máxima: 0.8 m/s
+
+	Inclinação >21.8° → Velocidade máxima: 0.3 m/s
+
+Tipo de terreno D ("Vegetação Esparsa")
+
+	Inclinação 0.0°–5.7° → Velocidade máxima: 3.5 m/s
+
+	Inclinação 5.7°–11.3° → Velocidade máxima: 2.8 m/s
+
+	Inclinação 11.3°–16.7° → Velocidade máxima: 1.7 m/s
+
+	Inclinação 16.7°–21.8° → Velocidade máxima: 0.6 m/s
+
+	Inclinação >21.8° → Velocidade máxima: 0.25 m/s
+
+Tipo de terreno E ("Matos")
+
+	Inclinação 0.0°–5.7° → Velocidade máxima: 3.0 m/s
+
+	Inclinação 5.7°–11.3° → Velocidade máxima: 2.2 m/s
+
+	Inclinação 11.3°–16.7° → Velocidade máxima: 1.3 m/s
+
+	Inclinação 16.7°–21.8° → Velocidade máxima: 0.5 m/s
+
+	Inclinação >21.8° → Velocidade máxima: 0.2 m/s
+
+Tipo de terreno F ("Florestas")
+
+	Inclinação 0.0°–5.7° → Velocidade máxima: 2.0 m/s
+
+	Inclinação 5.7°–11.3° → Velocidade máxima: 1.2 m/s
+
+	Inclinação 11.3°–16.7° → Velocidade máxima: 0.7 m/s
+
+	Inclinação 16.7°–21.8° → Velocidade máxima: 0.3 m/s
+
+	Inclinação >21.8° → Velocidade máxima: 0.1 m/s
