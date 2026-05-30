@@ -86,6 +86,20 @@ def load_location_probability(filepath: str) -> pd.DataFrame:
         return pd.DataFrame()
 
 
+def _first_numeric(row, names, default: float) -> float:
+    """Return the first finite numeric value found in a row-like object."""
+    for name in names:
+        try:
+            if name not in row:
+                continue
+            value = pd.to_numeric(row.get(name), errors='coerce')
+            if pd.notna(value):
+                return float(value)
+        except Exception:
+            continue
+    return float(default)
+
+
 def create_risk_matrix(
     rows: int, cols: int, ref_x: float, ref_y: float, cell_size: float,
     threats_df: gpd.GeoDataFrame,
@@ -103,7 +117,7 @@ def create_risk_matrix(
         return zeros, zeros, zeros
 
     total_survival_from_detection = np.ones((rows, cols), dtype=np.float64)
-    impact_list = []
+    total_survival_from_impact = np.ones((rows, cols), dtype=np.float64)
 
     print(f"INFO: A calcular camadas de deteção individuais para {len(threats_df)} ameaças...")
     
@@ -141,30 +155,55 @@ def create_risk_matrix(
             continue
         location_prob_matrix /= total_prob
         
-        max_range_cells = int(np.ceil(threat['Alcance_m'] / cell_size))
+        detection_range_m = float(threat['Alcance_m'])
+        engagement_range_m = _first_numeric(
+            threat,
+            ['Engagement_Range_m', 'Engagement_Alcance_m', 'Alcance_Engagement_m', 'engagement_range_m'],
+            detection_range_m,
+        )
+
+        max_range_cells = int(np.ceil(detection_range_m / cell_size))
         k_center = max_range_cells
         ky, kx = np.mgrid[-k_center:k_center+1, -k_center:k_center+1]
         dist_kernel = np.hypot(kx, ky) * cell_size
-        pd_kernel = detection_probability.pd_single(dist_kernel, threat['Alcance_m'], threat['plateau_frac'], threat['pd_decay_power'])
+        pd_kernel = detection_probability.pd_single(
+            dist_kernel,
+            detection_range_m,
+            threat['plateau_frac'],
+            threat['pd_decay_power'],
+        )
         expected_pd_matrix = convolve2d(location_prob_matrix, pd_kernel, mode='same', boundary='fill', fillvalue=0)
         
         total_survival_from_detection *= (1.0 - expected_pd_matrix)
-        impact_list.append(threat['Impacto'])
+
+        # Effective impact from the paper: I_i only contributes where the
+        # threat prior support intersects this cell's engagement envelope.
+        impact = float(np.clip(threat['Impacto'], 0.0, 1.0))
+        if impact > 0.0 and engagement_range_m > 0.0:
+            support_mask = location_prob_matrix > 0.0
+            engagement_cells = int(np.ceil(engagement_range_m / cell_size))
+            ey, ex = np.mgrid[-engagement_cells:engagement_cells+1, -engagement_cells:engagement_cells+1]
+            engagement_dist = np.hypot(ex, ey) * cell_size
+            engagement_kernel = (engagement_dist <= engagement_range_m).astype(np.float64)
+            engagement_hits = convolve2d(
+                support_mask.astype(np.float64),
+                engagement_kernel,
+                mode='same',
+                boundary='fill',
+                fillvalue=0,
+            )
+            effective_impact_mask = engagement_hits > 0.0
+            total_survival_from_impact *= (1.0 - impact * effective_impact_mask.astype(np.float64))
 
     accumulated_detection_prob = 1.0 - total_survival_from_detection
-
-    if not impact_list:
-        accumulated_impact = 0.0
-    else:
-        survival_from_impact = np.prod([1.0 - i for i in impact_list])
-        accumulated_impact = 1.0 - survival_from_impact
+    accumulated_impact = 1.0 - total_survival_from_impact
     
     risk_matrix = (accumulated_detection_prob * accumulated_impact).clip(0.0, 1.0)
 
     dt = time.time() - t0
     print(f"[DEBUG][risk] Matriz de risco base {rows}x{cols} calculada em {dt:.2f}s | Risco máx={risk_matrix.max():.3f}")
 
-    return risk_matrix, np.zeros_like(risk_matrix), np.zeros_like(risk_matrix)
+    return risk_matrix, accumulated_detection_prob, accumulated_impact
 
 
 def create_worst_case_risk_matrix(base_risk_matrix: np.ndarray, formation_width: int, cell_size: float) -> np.ndarray:

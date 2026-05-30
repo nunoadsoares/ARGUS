@@ -267,7 +267,12 @@ def apply_dynamic_threats_to_graph(
         nodes = list(nodes_subset)
 
     # Pré-carrega coordenadas (para eficiência)
+    if not nodes:
+        return 0
+
     pos_arr = np.array([G.nodes[n]["pos"] for n in nodes], dtype=float)
+    detection_survival = np.ones(len(nodes), dtype=float)
+    impact_survival = np.ones(len(nodes), dtype=float)
 
     for _, thr in threats_dynamic_gdf.iterrows():
         cx, cy = float(thr["UTM_X"]), float(thr["UTM_Y"])
@@ -281,19 +286,26 @@ def apply_dynamic_threats_to_graph(
 
         # Pd radial e máscara de área útil (d < alcance)
         pd_vals = _pd_radial(d, alcance, plateau_frac=plateau_frac, power=decay_power)
-        active_mask = pd_vals > 0.0
-        if not np.any(active_mask):
-            continue
+        detection_survival *= (1.0 - pd_vals)
+        engagement_mask = d <= alcance
+        impact_survival *= (1.0 - impacto * engagement_mask.astype(float))
 
         # Aplica combinação nó a nó (somente onde há Pd>0)
-        for idx_local, node in enumerate(nodes):
-            if not active_mask[idx_local]:
-                continue
-            old_risk = float(G.nodes[node].get("risk", 0.0))
-            new_risk = _combine_risks(old_risk, pd_vals[idx_local], impacto, eps)
-            if new_risk != old_risk:
-                G.nodes[node]["risk"] = new_risk
-                updated += 1
+    # Dynamic networked risk: Pdet_any multiplied by local aggregated impact.
+    dynamic_pd = 1.0 - detection_survival
+    dynamic_impact = 1.0 - impact_survival
+    dynamic_add = np.clip(dynamic_pd * dynamic_impact, 0.0, 1.0 - eps)
+
+    active_mask = dynamic_add > 0.0
+    for idx_local, node in enumerate(nodes):
+        if not active_mask[idx_local]:
+            continue
+        old_risk = float(G.nodes[node].get("risk", 0.0))
+        new_survival = (1.0 - old_risk) * (1.0 - dynamic_add[idx_local])
+        new_risk = float(min(1.0 - eps, max(0.0, 1.0 - new_survival)))
+        if new_risk != old_risk:
+            G.nodes[node]["risk"] = new_risk
+            updated += 1
 
     if verbose:
         print(f"[dinamico] Nós atualizados com ameaças dinâmicas: {updated}")
@@ -383,17 +395,21 @@ def apply_dynamic_threats_to_risk_matrix(
     ys = ref_y - np.arange(rows) * cell_size
     X, Y = np.meshgrid(xs, ys)
 
-    out = risk_matrix.copy()
+    detection_survival = np.ones((rows, cols), dtype=float)
+    impact_survival = np.ones((rows, cols), dtype=float)
     for _, thr in threats_gdf.iterrows():
         cx, cy = float(thr["UTM_X"]), float(thr["UTM_Y"])
         alcance = float(thr["Alcance_m"])
         impacto = float(thr["Impacto"])
         d = np.hypot(X - cx, Y - cy)
         pd_vals = _pd_radial(d, alcance, plateau_frac=plateau_frac, power=decay_power)
-        add = pd_vals * impacto
-        new_survival = (1.0 - out) * (1.0 - add)
-        out = 1.0 - new_survival
-        out = np.clip(out, 0.0, 1.0 - eps)
+        detection_survival *= (1.0 - pd_vals)
+        engagement_mask = d <= alcance
+        impact_survival *= (1.0 - impacto * engagement_mask.astype(float))
+
+    dynamic_add = np.clip((1.0 - detection_survival) * (1.0 - impact_survival), 0.0, 1.0 - eps)
+    out = 1.0 - (1.0 - risk_matrix) * (1.0 - dynamic_add)
+    out = np.clip(out, 0.0, 1.0 - eps)
     return out
 
 # =============================================================================
